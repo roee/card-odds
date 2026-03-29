@@ -253,17 +253,17 @@ const Index = () => {
           return (
             <div
               key={handType}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded text-sm transition-colors ${
-                isActive ? 'bg-primary/10 border border-primary/30' : 'border border-transparent'
+              className={`flex items-center gap-1.5 px-2 py-[3px] rounded text-xs transition-colors ${
+                isActive ? 'bg-primary/10 border border-primary/25' : 'border border-transparent'
               }`}
             >
-              <span className="font-display font-medium flex-1 text-xs sm:text-sm truncate">
+              <span className="font-display font-medium flex-1 truncate">
                 {HAND_LABELS[handType]}
               </span>
-              <span className="text-primary font-semibold w-16 text-right text-xs tabular-nums">
+              <span className="text-primary font-semibold w-14 text-right tabular-nums">
                 {count.toLocaleString()}
               </span>
-              <span className="text-muted-foreground w-16 text-right text-xs tabular-nums">
+              <span className="text-muted-foreground w-14 text-right tabular-nums">
                 {pct.toFixed(2)}%
               </span>
               <button
@@ -271,7 +271,7 @@ const Index = () => {
                 className="text-muted-foreground hover:text-primary transition-colors p-0.5"
                 aria-label={`Info about ${HAND_LABELS[handType]}`}
               >
-                <Info size={14} />
+                <Info size={12} />
               </button>
             </div>
           );
