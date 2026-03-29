@@ -1,16 +1,289 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState, useRef, useCallback, useEffect } from 'react';
+import PlayingCard from '@/components/PlayingCard';
+import HandInfoModal from '@/components/HandInfoModal';
+import { Card, HandType, HAND_LABELS, HAND_INFO, drawFiveCards, evaluateHand, drawAndEvaluate } from '@/lib/poker';
+import { Info, Play, Square, RotateCcw, Download, Shuffle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+const HAND_ORDER = [
+  HandType.RoyalFlush, HandType.StraightFlush, HandType.FourOfAKind,
+  HandType.FullHouse, HandType.Flush, HandType.Straight,
+  HandType.ThreeOfAKind, HandType.TwoPair, HandType.OnePair, HandType.HighCard,
+];
+
+const Index = () => {
+  const [cards, setCards] = useState<Card[]>([]);
+  const [counts, setCounts] = useState<Record<HandType, number>>(() => {
+    const c: any = {};
+    for (const h of HAND_ORDER) c[h] = 0;
+    return c;
+  });
+  const [totalDraws, setTotalDraws] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [speed, setSpeed] = useState(100); // draws per second
+  const [limitMode, setLimitMode] = useState<'infinite' | 'limited'>('infinite');
+  const [limitCount, setLimitCount] = useState(1000);
+  const [infoHand, setInfoHand] = useState<HandType | null>(null);
+  const [lastHandType, setLastHandType] = useState<HandType | null>(null);
+
+  const runningRef = useRef(false);
+  const countsRef = useRef(counts);
+  const totalRef = useRef(totalDraws);
+  const speedRef = useRef(speed);
+  const limitModeRef = useRef(limitMode);
+  const limitCountRef = useRef(limitCount);
+  const limitRemainingRef = useRef(0);
+
+  countsRef.current = counts;
+  speedRef.current = speed;
+  limitModeRef.current = limitMode;
+  limitCountRef.current = limitCount;
+
+  const singleDraw = useCallback(() => {
+    const hand = drawFiveCards();
+    const type = evaluateHand(hand);
+    setCards(hand);
+    setLastHandType(type);
+    setCounts(prev => ({ ...prev, [type]: prev[type] + 1 }));
+    setTotalDraws(prev => prev + 1);
+  }, []);
+
+  const startContinuous = useCallback(() => {
+    if (runningRef.current) return;
+    runningRef.current = true;
+    setRunning(true);
+
+    if (limitModeRef.current === 'limited') {
+      limitRemainingRef.current = limitCountRef.current;
+    }
+
+    // Accumulate draws and flush to state at ~60fps via rAF
+    const localCounts: Record<HandType, number> = { ...countsRef.current };
+    let localTotal = totalRef.current;
+    let lastTime = performance.now();
+    let lastCards: Card[] = [];
+    let lastType: HandType = HandType.HighCard;
+
+    const frame = (now: number) => {
+      if (!runningRef.current) {
+        // Final flush
+        setCounts({ ...localCounts });
+        setTotalDraws(localTotal);
+        setCards(lastCards.length ? lastCards : []);
+        setLastHandType(lastType);
+        return;
+      }
+
+      const elapsed = (now - lastTime) / 1000;
+      lastTime = now;
+
+      let drawsThisFrame = Math.round(speedRef.current * elapsed);
+      if (drawsThisFrame < 1) drawsThisFrame = 1;
+
+      if (limitModeRef.current === 'limited') {
+        drawsThisFrame = Math.min(drawsThisFrame, limitRemainingRef.current);
+      }
+
+      // Do at most one visual draw (the last one), batch the rest
+      const batchCount = drawsThisFrame - 1;
+      for (let i = 0; i < batchCount; i++) {
+        const type = drawAndEvaluate();
+        localCounts[type] = (localCounts[type] || 0) + 1;
+      }
+
+      // Last draw: get actual cards for display
+      if (drawsThisFrame > 0) {
+        const hand = drawFiveCards();
+        const type = evaluateHand(hand);
+        localCounts[type] = (localCounts[type] || 0) + 1;
+        lastCards = hand;
+        lastType = type;
+        localTotal += drawsThisFrame;
+
+        if (limitModeRef.current === 'limited') {
+          limitRemainingRef.current -= drawsThisFrame;
+        }
+      }
+
+      // Flush state
+      setCounts({ ...localCounts });
+      setTotalDraws(localTotal);
+      setCards(lastCards);
+      setLastHandType(lastType);
+      totalRef.current = localTotal;
+
+      if (limitModeRef.current === 'limited' && limitRemainingRef.current <= 0) {
+        runningRef.current = false;
+        setRunning(false);
+        return;
+      }
+
+      requestAnimationFrame(frame);
+    };
+
+    requestAnimationFrame(frame);
+  }, []);
+
+  const stopContinuous = useCallback(() => {
+    runningRef.current = false;
+    setRunning(false);
+  }, []);
+
+  const reset = useCallback(() => {
+    stopContinuous();
+    setCards([]);
+    setLastHandType(null);
+    const c: any = {};
+    for (const h of HAND_ORDER) c[h] = 0;
+    setCounts(c);
+    setTotalDraws(0);
+    totalRef.current = 0;
+  }, [stopContinuous]);
+
+  const exportCSV = useCallback(() => {
+    const rows = [['Hand', 'Count', 'Percentage']];
+    for (const h of HAND_ORDER) {
+      const pct = totalDraws > 0 ? ((counts[h] / totalDraws) * 100).toFixed(4) : '0.0000';
+      rows.push([HAND_LABELS[h], String(counts[h]), `${pct}%`]);
+    }
+    rows.push(['Total', String(totalDraws), '100%']);
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `poker-odds-${totalDraws}-draws.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [counts, totalDraws]);
+
+  // Sync totalRef
+  useEffect(() => { totalRef.current = totalDraws; }, [totalDraws]);
+
+  const infoData = infoHand !== null ? HAND_INFO.find(h => h.type === infoHand) : null;
+
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
+    <div className="min-h-screen bg-background flex flex-col items-center px-3 py-4 sm:py-6">
+      {/* Title */}
+      <h1 className="font-display text-xl sm:text-2xl font-bold text-primary mb-3 tracking-tight">
+        PokerOdds
+        <span className="text-muted-foreground text-xs sm:text-sm font-normal ml-2">combinatorics explorer</span>
+      </h1>
+
+      {/* Cards */}
+      <div className="flex gap-2 mb-3">
+        {[0, 1, 2, 3, 4].map(i => (
+          <PlayingCard key={i} card={cards[i]} />
+        ))}
+      </div>
+
+      {/* Controls */}
+      <div className="flex flex-wrap items-center justify-center gap-2 mb-3 w-full max-w-xl">
+        <Button onClick={singleDraw} disabled={running} size="sm" className="gap-1.5">
+          <Shuffle size={14} /> Draw
+        </Button>
+
+        {!running ? (
+          <Button onClick={startContinuous} size="sm" variant="secondary" className="gap-1.5">
+            <Play size={14} /> Run
+          </Button>
+        ) : (
+          <Button onClick={stopContinuous} size="sm" variant="destructive" className="gap-1.5">
+            <Square size={14} /> Stop
+          </Button>
+        )}
+
+        <div className="flex items-center gap-1.5 text-xs">
+          <select
+            value={limitMode}
+            onChange={e => setLimitMode(e.target.value as any)}
+            disabled={running}
+            className="bg-secondary text-secondary-foreground rounded px-2 py-1.5 text-xs border border-border"
+          >
+            <option value="infinite">∞ Infinite</option>
+            <option value="limited">Limit</option>
+          </select>
+          {limitMode === 'limited' && (
+            <input
+              type="number"
+              value={limitCount}
+              onChange={e => setLimitCount(Math.max(1, parseInt(e.target.value) || 1))}
+              disabled={running}
+              className="w-20 bg-secondary text-secondary-foreground rounded px-2 py-1.5 text-xs border border-border"
+              min={1}
+            />
+          )}
+        </div>
+
+        <Button onClick={reset} size="sm" variant="ghost" className="gap-1.5">
+          <RotateCcw size={14} />
+        </Button>
+        <Button onClick={exportCSV} size="sm" variant="ghost" className="gap-1.5" disabled={totalDraws === 0}>
+          <Download size={14} />
+        </Button>
+      </div>
+
+      {/* Speed slider */}
+      <div className="flex items-center gap-2 mb-3 text-xs text-muted-foreground w-full max-w-xs">
+        <span>10/s</span>
+        <input
+          type="range"
+          min={10}
+          max={1000}
+          step={10}
+          value={speed}
+          onChange={e => setSpeed(Number(e.target.value))}
+          className="flex-1 accent-primary"
+        />
+        <span>1k/s</span>
+        <span className="text-primary font-semibold w-12 text-right">{speed}/s</span>
+      </div>
+
+      {/* Total counter */}
+      <div className="text-xs text-muted-foreground mb-2">
+        Total draws: <span className="text-primary font-semibold">{totalDraws.toLocaleString()}</span>
+      </div>
+
+      {/* Hand list */}
+      <div className="w-full max-w-xl">
+        {HAND_ORDER.map(handType => {
+          const count = counts[handType];
+          const pct = totalDraws > 0 ? (count / totalDraws) * 100 : 0;
+          const isActive = lastHandType === handType && totalDraws > 0;
+          return (
+            <div
+              key={handType}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded text-sm transition-colors ${
+                isActive ? 'bg-primary/10 border border-primary/30' : 'border border-transparent'
+              }`}
+            >
+              <span className="font-display font-medium flex-1 text-xs sm:text-sm truncate">
+                {HAND_LABELS[handType]}
+              </span>
+              <span className="text-primary font-semibold w-16 text-right text-xs tabular-nums">
+                {count.toLocaleString()}
+              </span>
+              <span className="text-muted-foreground w-16 text-right text-xs tabular-nums">
+                {pct.toFixed(2)}%
+              </span>
+              <button
+                onClick={() => setInfoHand(handType)}
+                className="text-muted-foreground hover:text-primary transition-colors p-0.5"
+                aria-label={`Info about ${HAND_LABELS[handType]}`}
+              >
+                <Info size={14} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Info modal */}
+      {infoData && (
+        <HandInfoModal info={infoData} onClose={() => setInfoHand(null)} />
+      )}
     </div>
   );
 };
-
-const Index = PlaceholderIndex;
 
 export default Index;
