@@ -263,9 +263,10 @@ const Index = () => {
               <span className="text-primary font-semibold w-14 text-right tabular-nums">
                 {count.toLocaleString()}
               </span>
-              <span className="text-muted-foreground w-14 text-right tabular-nums">
-                {pct.toFixed(8)}%
+              <span className="text-muted-foreground text-right tabular-nums">
+                {pct.toFixed(8)}
               </span>
+              <span className="text-muted-foreground">%</span>
               <button
                 onClick={() => setInfoHand(handType)}
                 className="text-muted-foreground hover:text-primary transition-colors p-0.5"
