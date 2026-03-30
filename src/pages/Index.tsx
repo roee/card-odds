@@ -143,7 +143,7 @@ const Index = () => {
   const exportCSV = useCallback(() => {
     const rows = [['Hand', 'Count', 'Percentage']];
     for (const h of HAND_ORDER) {
-      const pct = totalDraws > 0 ? ((counts[h] / totalDraws) * 100).toFixed(4) : '0.0000';
+      const pct = totalDraws > 0 ? ((counts[h] / totalDraws) * 100).toFixed(8) : '0.00000000';
       rows.push([HAND_LABELS[h], String(counts[h]), `${pct}%`]);
     }
     rows.push(['Total', String(totalDraws), '100%']);
@@ -264,7 +264,7 @@ const Index = () => {
                 {count.toLocaleString()}
               </span>
               <span className="text-muted-foreground w-14 text-right tabular-nums">
-                {pct.toFixed(2)}%
+                {pct.toFixed(8)}%
               </span>
               <button
                 onClick={() => setInfoHand(handType)}
