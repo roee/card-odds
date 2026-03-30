@@ -1,4 +1,5 @@
-import { Card } from '@/lib/poker';
+import { useEffect, useRef, useState } from 'react';
+import { Card, SUITS, RANKS } from '@/lib/poker';
 
 interface PlayingCardProps {
   card?: Card;
@@ -14,11 +15,48 @@ const RANK_CODE: Record<string, string> = {
   'J': 'J', 'Q': 'Q', 'K': 'K',
 };
 
-function getCardImageUrl(card: Card): string {
-  const rank = RANK_CODE[card.rank];
-  const suit = SUIT_CODE[card.suit];
-  return `https://deckofcardsapi.com/static/img/${rank}${suit}.png`;
+function cardKey(card: Card): string {
+  return `${RANK_CODE[card.rank]}${SUIT_CODE[card.suit]}`;
 }
+
+function getCardImageUrl(card: Card): string {
+  return `https://deckofcardsapi.com/static/img/${cardKey(card)}.png`;
+}
+
+// Preload all 52 card images into a cache map
+const imageCache = new Map<string, string>();
+let preloadPromise: Promise<void> | null = null;
+
+function preloadAllCards(): Promise<void> {
+  if (preloadPromise) return preloadPromise;
+  preloadPromise = new Promise((resolve) => {
+    let loaded = 0;
+    const total = SUITS.length * RANKS.length;
+    for (const suit of SUITS) {
+      for (const rank of RANKS) {
+        const card: Card = { rank, suit };
+        const key = cardKey(card);
+        const url = getCardImageUrl(card);
+        const img = new Image();
+        img.onload = () => {
+          imageCache.set(key, url);
+          loaded++;
+          if (loaded >= total) resolve();
+        };
+        img.onerror = () => {
+          imageCache.set(key, url); // still cache the URL
+          loaded++;
+          if (loaded >= total) resolve();
+        };
+        img.src = url;
+      }
+    }
+  });
+  return preloadPromise;
+}
+
+// Start preloading immediately on module load
+preloadAllCards();
 
 const PlayingCard = ({ card }: PlayingCardProps) => {
   if (!card) {
@@ -29,9 +67,11 @@ const PlayingCard = ({ card }: PlayingCardProps) => {
     );
   }
 
+  const url = getCardImageUrl(card);
+
   return (
     <img
-      src={getCardImageUrl(card)}
+      src={url}
       alt={`${card.rank}${card.suit}`}
       className="w-14 h-20 sm:w-[4.2rem] sm:h-[5.8rem] rounded-lg shadow-md object-cover"
       draggable={false}
