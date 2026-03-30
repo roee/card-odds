@@ -1,14 +1,24 @@
-import { Card, isRedSuit } from '@/lib/poker';
+import { Card } from '@/lib/poker';
 
 interface PlayingCardProps {
   card?: Card;
 }
 
-const FACE_SYMBOLS: Record<string, string> = {
-  'J': '🃏',
-  'Q': '👑',
-  'K': '♚',
+const SUIT_CODE: Record<string, string> = {
+  '♠': 'S', '♥': 'H', '♦': 'D', '♣': 'C',
 };
+
+const RANK_CODE: Record<string, string> = {
+  'A': 'A', '2': '2', '3': '3', '4': '4', '5': '5',
+  '6': '6', '7': '7', '8': '8', '9': '9', '10': '0',
+  'J': 'J', 'Q': 'Q', 'K': 'K',
+};
+
+function getCardImageUrl(card: Card): string {
+  const rank = RANK_CODE[card.rank];
+  const suit = SUIT_CODE[card.suit];
+  return `https://deckofcardsapi.com/static/img/${rank}${suit}.png`;
+}
 
 const PlayingCard = ({ card }: PlayingCardProps) => {
   if (!card) {
@@ -19,38 +29,13 @@ const PlayingCard = ({ card }: PlayingCardProps) => {
     );
   }
 
-  const red = isRedSuit(card.suit);
-  const colorClass = red ? 'text-suit-red' : 'text-suit-black';
-  const isFace = card.rank === 'J' || card.rank === 'Q' || card.rank === 'K';
-
   return (
-    <div className="w-14 h-20 sm:w-[4.2rem] sm:h-[5.8rem] rounded-lg border border-card bg-card-face flex flex-col justify-between p-1 sm:p-1.5 shadow-md relative overflow-hidden">
-      {/* Top-left corner */}
-      <div className={`flex flex-col items-start leading-none ${colorClass} z-10`}>
-        <span className="text-[11px] sm:text-xs font-bold">{card.rank}</span>
-        <span className="text-[10px] sm:text-[11px] -mt-0.5">{card.suit}</span>
-      </div>
-
-      {/* Center */}
-      <div className={`absolute inset-0 flex items-center justify-center ${colorClass}`}>
-        {isFace ? (
-          <div className="flex flex-col items-center">
-            <span className="text-xl sm:text-2xl">{FACE_SYMBOLS[card.rank]}</span>
-            <span className="text-[9px] sm:text-[10px] opacity-60 font-display font-semibold mt-0.5">
-              {card.rank === 'J' ? 'JACK' : card.rank === 'Q' ? 'QUEEN' : 'KING'}
-            </span>
-          </div>
-        ) : (
-          <span className="text-2xl sm:text-3xl opacity-90">{card.suit}</span>
-        )}
-      </div>
-
-      {/* Bottom-right corner (rotated) */}
-      <div className={`flex flex-col items-end leading-none rotate-180 ${colorClass} z-10`}>
-        <span className="text-[11px] sm:text-xs font-bold">{card.rank}</span>
-        <span className="text-[10px] sm:text-[11px] -mt-0.5">{card.suit}</span>
-      </div>
-    </div>
+    <img
+      src={getCardImageUrl(card)}
+      alt={`${card.rank}${card.suit}`}
+      className="w-14 h-20 sm:w-[4.2rem] sm:h-[5.8rem] rounded-lg shadow-md object-cover"
+      draggable={false}
+    />
   );
 };
 
