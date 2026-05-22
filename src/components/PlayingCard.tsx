@@ -59,10 +59,17 @@ function preloadAllCards(): Promise<void> {
 // Start preloading immediately on module load
 preloadAllCards();
 
-const PlayingCard = ({ card }: PlayingCardProps) => {
+const PlayingCard = ({ card, size = 'default' }: PlayingCardProps) => {
+  const sizeClass =
+    size === 'sm'
+      ? 'w-7 h-10 rounded-[3px] shadow-sm'
+      : 'w-14 h-20 sm:w-[4.2rem] sm:h-[5.8rem] rounded-lg shadow-md';
+
   if (!card) {
     return (
-      <div className="w-14 h-20 sm:w-[4.2rem] sm:h-[5.8rem] rounded-lg border-2 border-dashed border-card bg-card-empty flex items-center justify-center shadow-inner">
+      <div
+        className={`${sizeClass} border-2 border-dashed border-card bg-card-empty flex items-center justify-center shadow-inner`}
+      >
         <span className="text-muted-foreground text-base">?</span>
       </div>
     );
@@ -74,7 +81,7 @@ const PlayingCard = ({ card }: PlayingCardProps) => {
     <img
       src={url}
       alt={`${card.rank}${card.suit}`}
-      className="w-14 h-20 sm:w-[4.2rem] sm:h-[5.8rem] rounded-lg shadow-md object-cover"
+      className={`${sizeClass} object-cover`}
       draggable={false}
     />
   );
