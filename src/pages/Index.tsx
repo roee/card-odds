@@ -278,13 +278,14 @@ const Index = () => {
         <input
           type="range"
           min={10}
-          max={1000}
+          max={10000}
           step={10}
           value={speed}
           onChange={e => setSpeed(Number(e.target.value))}
           className="flex-1 accent-primary"
         />
-        <span>1k/s</span>
+        <span>10k/s</span>
+
         <span className="text-primary font-semibold w-12 text-right">{speed}/s</span>
       </div>
 
