@@ -5,6 +5,17 @@ import { Card, HandType, HAND_LABELS, HAND_INFO, drawFiveCards, evaluateHand, dr
 import { Info, Play, Square, RotateCcw, Download, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+const RARE_HANDS = new Set<HandType>([
+  HandType.FourOfAKind, HandType.StraightFlush, HandType.RoyalFlush,
+]);
+const MAX_RARE_LOG = 50;
+
+interface RareEntry {
+  drawNumber: number;
+  type: HandType;
+  cards: Card[];
+}
+
 const HAND_ORDER = [
   HandType.RoyalFlush, HandType.StraightFlush, HandType.FourOfAKind,
   HandType.FullHouse, HandType.Flush, HandType.Straight,
