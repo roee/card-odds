@@ -172,6 +172,7 @@ const Index = () => {
   }, []);
 
   const reset = useCallback(() => {
+    const wasRunning = runningRef.current;
     stopContinuous();
     setCards([]);
     setLastHandType(null);
@@ -181,7 +182,12 @@ const Index = () => {
     setTotalDraws(0);
     setRareHands([]);
     totalRef.current = 0;
-  }, [stopContinuous]);
+    if (wasRunning) {
+      // Resume on next tick after state flush
+      requestAnimationFrame(() => startContinuous());
+    }
+  }, [stopContinuous, startContinuous]);
+
 
   const exportCSV = useCallback(() => {
     const rows = [['Hand', 'Count', 'Percentage']];
