@@ -6,8 +6,9 @@ import { Info, Play, Square, RotateCcw, Download, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const RARE_HANDS = new Set<HandType>([
-  HandType.FourOfAKind, HandType.StraightFlush, HandType.RoyalFlush,
+  HandType.StraightFlush, HandType.RoyalFlush,
 ]);
+
 const MAX_RARE_LOG = 150;
 
 interface RareEntry {
