@@ -103,11 +103,19 @@ const Index = () => {
         drawsThisFrame = Math.min(drawsThisFrame, limitRemainingRef.current);
       }
 
-      // Do at most one visual draw (the last one), batch the rest
+      // Do at most one visual draw (the last one), batch the rest.
+      // We use drawFiveCards+evaluateHand so we can capture cards for rare hands.
+      const newRare: RareEntry[] = [];
       const batchCount = drawsThisFrame - 1;
+      let runningTotal = localTotal;
       for (let i = 0; i < batchCount; i++) {
-        const type = drawAndEvaluate();
+        const hand = drawFiveCards();
+        const type = evaluateHand(hand);
         localCounts[type] = (localCounts[type] || 0) + 1;
+        runningTotal++;
+        if (RARE_HANDS.has(type)) {
+          newRare.push({ drawNumber: runningTotal, type, cards: hand });
+        }
       }
 
       // Last draw: get actual cards for display
@@ -118,11 +126,20 @@ const Index = () => {
         lastCards = hand;
         lastType = type;
         localTotal += drawsThisFrame;
+        if (RARE_HANDS.has(type)) {
+          newRare.push({ drawNumber: localTotal, type, cards: hand });
+        }
 
         if (limitModeRef.current === 'limited') {
           limitRemainingRef.current -= drawsThisFrame;
         }
       }
+
+      if (newRare.length > 0) {
+        setRareHands(r => [...newRare.reverse(), ...r].slice(0, MAX_RARE_LOG));
+      }
+
+
 
       // Flush state
       setCounts({ ...localCounts });
