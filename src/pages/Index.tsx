@@ -38,10 +38,11 @@ const Index = () => {
   const [lastHandType, setLastHandType] = useState<HandType | null>(null);
   const [rareHands, setRareHands] = useState<RareEntry[]>([]);
   const [rareFilter, setRareFilter] = useState<Record<HandType, boolean>>({
-    [HandType.FourOfAKind]: true,
+    [HandType.FourOfAKind]: false,
     [HandType.StraightFlush]: true,
     [HandType.RoyalFlush]: true,
   } as Record<HandType, boolean>);
+
 
   const runningRef = useRef(false);
   const countsRef = useRef(counts);
@@ -171,6 +172,7 @@ const Index = () => {
   }, []);
 
   const reset = useCallback(() => {
+    const wasRunning = runningRef.current;
     stopContinuous();
     setCards([]);
     setLastHandType(null);
@@ -180,7 +182,12 @@ const Index = () => {
     setTotalDraws(0);
     setRareHands([]);
     totalRef.current = 0;
-  }, [stopContinuous]);
+    if (wasRunning) {
+      // Resume on next tick after state flush
+      requestAnimationFrame(() => startContinuous());
+    }
+  }, [stopContinuous, startContinuous]);
+
 
   const exportCSV = useCallback(() => {
     const rows = [['Hand', 'Count', 'Percentage']];
@@ -271,13 +278,14 @@ const Index = () => {
         <input
           type="range"
           min={10}
-          max={1000}
+          max={10000}
           step={10}
           value={speed}
           onChange={e => setSpeed(Number(e.target.value))}
           className="flex-1 accent-primary"
         />
-        <span>1k/s</span>
+        <span>10k/s</span>
+
         <span className="text-primary font-semibold w-12 text-right">{speed}/s</span>
       </div>
 
