@@ -173,6 +173,7 @@ const Index = () => {
     for (const h of HAND_ORDER) c[h] = 0;
     setCounts(c);
     setTotalDraws(0);
+    setRareHands([]);
     totalRef.current = 0;
   }, [stopContinuous]);
 
