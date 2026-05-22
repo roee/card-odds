@@ -39,10 +39,10 @@ const Index = () => {
   const [lastHandType, setLastHandType] = useState<HandType | null>(null);
   const [rareHands, setRareHands] = useState<RareEntry[]>([]);
   const [rareFilter, setRareFilter] = useState<Record<HandType, boolean>>({
-    [HandType.FourOfAKind]: false,
     [HandType.StraightFlush]: true,
     [HandType.RoyalFlush]: true,
   } as Record<HandType, boolean>);
+
 
 
   const runningRef = useRef(false);
