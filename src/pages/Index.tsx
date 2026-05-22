@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import PlayingCard from '@/components/PlayingCard';
 import HandInfoModal from '@/components/HandInfoModal';
-import { Card, HandType, HAND_LABELS, HAND_INFO, drawFiveCards, evaluateHand, drawAndEvaluate } from '@/lib/poker';
+import { Card, HandType, HAND_LABELS, HAND_INFO, drawFiveCards, evaluateHand } from '@/lib/poker';
 import { Info, Play, Square, RotateCcw, Download, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
