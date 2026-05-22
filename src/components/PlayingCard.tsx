@@ -3,6 +3,7 @@ import { Card, SUITS, RANKS } from '@/lib/poker';
 
 interface PlayingCardProps {
   card?: Card;
+  size?: 'default' | 'sm';
 }
 
 const SUIT_CODE: Record<string, string> = {
