@@ -322,16 +322,20 @@ const Index = () => {
       </div>
 
       {/* Rare hands log */}
-      {rareHands.length > 0 && (() => {
+      {(() => {
         const filtered = rareHands.filter(e => rareFilter[e.type]);
         const styleFor = (type: HandType) => {
-          if (type === HandType.RoyalFlush) return 'border-emerald-400/70 bg-emerald-400/20';
-          if (type === HandType.StraightFlush) return 'border-emerald-500/60 bg-emerald-500/15';
+          if (type === HandType.RoyalFlush) return 'border-emerald-300 bg-emerald-300/70';
+          if (type === HandType.StraightFlush) return 'border-emerald-400 bg-emerald-400/60';
           return 'border-primary/30 bg-primary/5';
         };
         const textFor = (type: HandType) => {
-          if (type === HandType.RoyalFlush || type === HandType.StraightFlush) return 'text-emerald-300';
+          if (type === HandType.RoyalFlush || type === HandType.StraightFlush) return 'text-neutral-800';
           return 'text-primary';
+        };
+        const subTextFor = (type: HandType) => {
+          if (type === HandType.RoyalFlush || type === HandType.StraightFlush) return 'text-neutral-700';
+          return 'text-muted-foreground';
         };
         return (
           <div className="w-full max-w-xl mt-5">
@@ -343,49 +347,59 @@ const Index = () => {
                 last {filtered.length} / {rareHands.length}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 mb-2 px-1 flex-wrap">
+            <div className="flex items-center gap-3 mb-2 px-1 flex-wrap">
               {[HandType.FourOfAKind, HandType.StraightFlush, HandType.RoyalFlush].map(t => {
                 const on = rareFilter[t];
                 return (
-                  <button
-                    key={t}
-                    onClick={() => setRareFilter(f => ({ ...f, [t]: !f[t] }))}
-                    className={`text-[10px] px-2 py-1 rounded border transition-colors ${
-                      on
-                        ? `${styleFor(t)} ${textFor(t)}`
-                        : 'border-border bg-transparent text-muted-foreground'
-                    }`}
-                  >
-                    {HAND_LABELS[t]}
-                  </button>
+                  <label key={t} className="flex items-center gap-1.5 cursor-pointer select-none">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      onClick={() => setRareFilter(f => ({ ...f, [t]: !f[t] }))}
+                      className={`relative inline-flex h-4 w-7 shrink-0 rounded-full transition-colors ${
+                        on ? 'bg-primary' : 'bg-muted'
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-0.5 h-3 w-3 rounded-full bg-background shadow transition-transform ${
+                          on ? 'translate-x-3.5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                    <span className="text-[10px] text-muted-foreground">{HAND_LABELS[t]}</span>
+                  </label>
                 );
               })}
             </div>
-            <div className="flex flex-col gap-1.5">
-              {filtered.map((entry, idx) => (
-                <div
-                  key={`${entry.drawNumber}-${idx}`}
-                  className={`flex items-center gap-2 px-2 py-1.5 rounded border ${styleFor(entry.type)}`}
-                >
-                  <div className="flex flex-col min-w-0 flex-1">
-                    <span className={`font-display text-xs font-semibold truncate ${textFor(entry.type)}`}>
-                      {HAND_LABELS[entry.type]}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground tabular-nums">
-                      Draw #{entry.drawNumber.toLocaleString()}
-                    </span>
+            {filtered.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                {filtered.map((entry, idx) => (
+                  <div
+                    key={`${entry.drawNumber}-${idx}`}
+                    className={`flex items-center gap-2 px-2 py-1.5 rounded border ${styleFor(entry.type)}`}
+                  >
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className={`font-display text-xs font-semibold truncate ${textFor(entry.type)}`}>
+                        {HAND_LABELS[entry.type]}
+                      </span>
+                      <span className={`text-[10px] tabular-nums ${subTextFor(entry.type)}`}>
+                        Draw #{entry.drawNumber.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex gap-1 shrink-0">
+                      {entry.cards.map((c, i) => (
+                        <PlayingCard key={i} card={c} size="sm" />
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex gap-1 shrink-0">
-                    {entry.cards.map((c, i) => (
-                      <PlayingCard key={i} card={c} size="sm" />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         );
       })()}
+
 
       {/* Info modal */}
       {infoData && (
