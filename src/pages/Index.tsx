@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 const RARE_HANDS = new Set<HandType>([
   HandType.FourOfAKind, HandType.StraightFlush, HandType.RoyalFlush,
 ]);
-const MAX_RARE_LOG = 50;
+const MAX_RARE_LOG = 150;
 
 interface RareEntry {
   drawNumber: number;
