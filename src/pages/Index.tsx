@@ -141,7 +141,7 @@ const Index = () => {
       }
 
       if (newRare.length > 0) {
-        setRareHands(r => [...newRare.reverse(), ...r].slice(0, MAX_RARE_LOG));
+        setRareHands(r => [...r, ...newRare].slice(-MAX_RARE_LOG));
       }
 
 
