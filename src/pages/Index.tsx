@@ -65,7 +65,7 @@ const Index = () => {
     setTotalDraws(prev => {
       const next = prev + 1;
       if (RARE_HANDS.has(type)) {
-        setRareHands(r => [{ drawNumber: next, type, cards: hand }, ...r].slice(0, MAX_RARE_LOG));
+        setRareHands(r => [...r, { drawNumber: next, type, cards: hand }].slice(-MAX_RARE_LOG));
       }
       return next;
     });
