@@ -1,9 +1,20 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import PlayingCard from '@/components/PlayingCard';
 import HandInfoModal from '@/components/HandInfoModal';
-import { Card, HandType, HAND_LABELS, HAND_INFO, drawFiveCards, evaluateHand, drawAndEvaluate } from '@/lib/poker';
+import { Card, HandType, HAND_LABELS, HAND_INFO, drawFiveCards, evaluateHand } from '@/lib/poker';
 import { Info, Play, Square, RotateCcw, Download, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+
+const RARE_HANDS = new Set<HandType>([
+  HandType.FourOfAKind, HandType.StraightFlush, HandType.RoyalFlush,
+]);
+const MAX_RARE_LOG = 50;
+
+interface RareEntry {
+  drawNumber: number;
+  type: HandType;
+  cards: Card[];
+}
 
 const HAND_ORDER = [
   HandType.RoyalFlush, HandType.StraightFlush, HandType.FourOfAKind,
@@ -25,6 +36,7 @@ const Index = () => {
   const [limitCount, setLimitCount] = useState(1000);
   const [infoHand, setInfoHand] = useState<HandType | null>(null);
   const [lastHandType, setLastHandType] = useState<HandType | null>(null);
+  const [rareHands, setRareHands] = useState<RareEntry[]>([]);
 
   const runningRef = useRef(false);
   const countsRef = useRef(counts);
@@ -45,8 +57,15 @@ const Index = () => {
     setCards(hand);
     setLastHandType(type);
     setCounts(prev => ({ ...prev, [type]: prev[type] + 1 }));
-    setTotalDraws(prev => prev + 1);
+    setTotalDraws(prev => {
+      const next = prev + 1;
+      if (RARE_HANDS.has(type)) {
+        setRareHands(r => [{ drawNumber: next, type, cards: hand }, ...r].slice(0, MAX_RARE_LOG));
+      }
+      return next;
+    });
   }, []);
+
 
   const startContinuous = useCallback(() => {
     if (runningRef.current) return;
@@ -84,11 +103,19 @@ const Index = () => {
         drawsThisFrame = Math.min(drawsThisFrame, limitRemainingRef.current);
       }
 
-      // Do at most one visual draw (the last one), batch the rest
+      // Do at most one visual draw (the last one), batch the rest.
+      // We use drawFiveCards+evaluateHand so we can capture cards for rare hands.
+      const newRare: RareEntry[] = [];
       const batchCount = drawsThisFrame - 1;
+      let runningTotal = localTotal;
       for (let i = 0; i < batchCount; i++) {
-        const type = drawAndEvaluate();
+        const hand = drawFiveCards();
+        const type = evaluateHand(hand);
         localCounts[type] = (localCounts[type] || 0) + 1;
+        runningTotal++;
+        if (RARE_HANDS.has(type)) {
+          newRare.push({ drawNumber: runningTotal, type, cards: hand });
+        }
       }
 
       // Last draw: get actual cards for display
@@ -99,11 +126,20 @@ const Index = () => {
         lastCards = hand;
         lastType = type;
         localTotal += drawsThisFrame;
+        if (RARE_HANDS.has(type)) {
+          newRare.push({ drawNumber: localTotal, type, cards: hand });
+        }
 
         if (limitModeRef.current === 'limited') {
           limitRemainingRef.current -= drawsThisFrame;
         }
       }
+
+      if (newRare.length > 0) {
+        setRareHands(r => [...newRare.reverse(), ...r].slice(0, MAX_RARE_LOG));
+      }
+
+
 
       // Flush state
       setCounts({ ...localCounts });
@@ -137,6 +173,7 @@ const Index = () => {
     for (const h of HAND_ORDER) c[h] = 0;
     setCounts(c);
     setTotalDraws(0);
+    setRareHands([]);
     totalRef.current = 0;
   }, [stopContinuous]);
 
@@ -278,6 +315,42 @@ const Index = () => {
           );
         })}
       </div>
+
+      {/* Rare hands log */}
+      {rareHands.length > 0 && (
+        <div className="w-full max-w-xl mt-5">
+          <div className="flex items-center justify-between mb-2 px-1">
+            <h2 className="font-display text-xs font-semibold uppercase tracking-wider text-primary">
+              Rare Hands Log
+            </h2>
+            <span className="text-[10px] text-muted-foreground">
+              Four of a Kind or better · last {Math.min(rareHands.length, MAX_RARE_LOG)}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            {rareHands.map((entry, idx) => (
+              <div
+                key={`${entry.drawNumber}-${idx}`}
+                className="flex items-center gap-2 px-2 py-1.5 rounded border border-primary/30 bg-primary/5"
+              >
+                <div className="flex flex-col min-w-0 flex-1">
+                  <span className="font-display text-xs font-semibold text-primary truncate">
+                    {HAND_LABELS[entry.type]}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground tabular-nums">
+                    Draw #{entry.drawNumber.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex gap-1 shrink-0">
+                  {entry.cards.map((c, i) => (
+                    <PlayingCard key={i} card={c} size="sm" />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Info modal */}
       {infoData && (
