@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 const RARE_HANDS = new Set<HandType>([
   HandType.FourOfAKind, HandType.StraightFlush, HandType.RoyalFlush,
 ]);
-const MAX_RARE_LOG = 50;
+const MAX_RARE_LOG = 150;
 
 interface RareEntry {
   drawNumber: number;
@@ -37,6 +37,11 @@ const Index = () => {
   const [infoHand, setInfoHand] = useState<HandType | null>(null);
   const [lastHandType, setLastHandType] = useState<HandType | null>(null);
   const [rareHands, setRareHands] = useState<RareEntry[]>([]);
+  const [rareFilter, setRareFilter] = useState<Record<HandType, boolean>>({
+    [HandType.FourOfAKind]: true,
+    [HandType.StraightFlush]: true,
+    [HandType.RoyalFlush]: true,
+  } as Record<HandType, boolean>);
 
   const runningRef = useRef(false);
   const countsRef = useRef(counts);
@@ -60,7 +65,7 @@ const Index = () => {
     setTotalDraws(prev => {
       const next = prev + 1;
       if (RARE_HANDS.has(type)) {
-        setRareHands(r => [{ drawNumber: next, type, cards: hand }, ...r].slice(0, MAX_RARE_LOG));
+        setRareHands(r => [...r, { drawNumber: next, type, cards: hand }].slice(-MAX_RARE_LOG));
       }
       return next;
     });
@@ -136,7 +141,7 @@ const Index = () => {
       }
 
       if (newRare.length > 0) {
-        setRareHands(r => [...newRare.reverse(), ...r].slice(0, MAX_RARE_LOG));
+        setRareHands(r => [...r, ...newRare].slice(-MAX_RARE_LOG));
       }
 
 
@@ -317,40 +322,70 @@ const Index = () => {
       </div>
 
       {/* Rare hands log */}
-      {rareHands.length > 0 && (
-        <div className="w-full max-w-xl mt-5">
-          <div className="flex items-center justify-between mb-2 px-1">
-            <h2 className="font-display text-xs font-semibold uppercase tracking-wider text-primary">
-              Rare Hands Log
-            </h2>
-            <span className="text-[10px] text-muted-foreground">
-              Four of a Kind or better · last {Math.min(rareHands.length, MAX_RARE_LOG)}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            {rareHands.map((entry, idx) => (
-              <div
-                key={`${entry.drawNumber}-${idx}`}
-                className="flex items-center gap-2 px-2 py-1.5 rounded border border-primary/30 bg-primary/5"
-              >
-                <div className="flex flex-col min-w-0 flex-1">
-                  <span className="font-display text-xs font-semibold text-primary truncate">
-                    {HAND_LABELS[entry.type]}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground tabular-nums">
-                    Draw #{entry.drawNumber.toLocaleString()}
-                  </span>
+      {rareHands.length > 0 && (() => {
+        const filtered = rareHands.filter(e => rareFilter[e.type]);
+        const styleFor = (type: HandType) => {
+          if (type === HandType.RoyalFlush) return 'border-emerald-400/70 bg-emerald-400/20';
+          if (type === HandType.StraightFlush) return 'border-emerald-500/60 bg-emerald-500/15';
+          return 'border-primary/30 bg-primary/5';
+        };
+        const textFor = (type: HandType) => {
+          if (type === HandType.RoyalFlush || type === HandType.StraightFlush) return 'text-emerald-300';
+          return 'text-primary';
+        };
+        return (
+          <div className="w-full max-w-xl mt-5">
+            <div className="flex items-center justify-between mb-2 px-1 gap-2 flex-wrap">
+              <h2 className="font-display text-xs font-semibold uppercase tracking-wider text-primary">
+                Rare Hands Log
+              </h2>
+              <span className="text-[10px] text-muted-foreground">
+                last {filtered.length} / {rareHands.length}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 mb-2 px-1 flex-wrap">
+              {[HandType.FourOfAKind, HandType.StraightFlush, HandType.RoyalFlush].map(t => {
+                const on = rareFilter[t];
+                return (
+                  <button
+                    key={t}
+                    onClick={() => setRareFilter(f => ({ ...f, [t]: !f[t] }))}
+                    className={`text-[10px] px-2 py-1 rounded border transition-colors ${
+                      on
+                        ? `${styleFor(t)} ${textFor(t)}`
+                        : 'border-border bg-transparent text-muted-foreground'
+                    }`}
+                  >
+                    {HAND_LABELS[t]}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {filtered.map((entry, idx) => (
+                <div
+                  key={`${entry.drawNumber}-${idx}`}
+                  className={`flex items-center gap-2 px-2 py-1.5 rounded border ${styleFor(entry.type)}`}
+                >
+                  <div className="flex flex-col min-w-0 flex-1">
+                    <span className={`font-display text-xs font-semibold truncate ${textFor(entry.type)}`}>
+                      {HAND_LABELS[entry.type]}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground tabular-nums">
+                      Draw #{entry.drawNumber.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    {entry.cards.map((c, i) => (
+                      <PlayingCard key={i} card={c} size="sm" />
+                    ))}
+                  </div>
                 </div>
-                <div className="flex gap-1 shrink-0">
-                  {entry.cards.map((c, i) => (
-                    <PlayingCard key={i} card={c} size="sm" />
-                  ))}
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Info modal */}
       {infoData && (

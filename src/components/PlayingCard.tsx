@@ -62,7 +62,7 @@ preloadAllCards();
 const PlayingCard = ({ card, size = 'default' }: PlayingCardProps) => {
   const sizeClass =
     size === 'sm'
-      ? 'w-7 h-10 rounded-[3px] shadow-sm'
+      ? 'w-[2.625rem] h-[3.75rem] rounded-[4px] shadow-sm'
       : 'w-14 h-20 sm:w-[4.2rem] sm:h-[5.8rem] rounded-lg shadow-md';
 
   if (!card) {
