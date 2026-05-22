@@ -57,8 +57,15 @@ const Index = () => {
     setCards(hand);
     setLastHandType(type);
     setCounts(prev => ({ ...prev, [type]: prev[type] + 1 }));
-    setTotalDraws(prev => prev + 1);
+    setTotalDraws(prev => {
+      const next = prev + 1;
+      if (RARE_HANDS.has(type)) {
+        setRareHands(r => [{ drawNumber: next, type, cards: hand }, ...r].slice(0, MAX_RARE_LOG));
+      }
+      return next;
+    });
   }, []);
+
 
   const startContinuous = useCallback(() => {
     if (runningRef.current) return;
