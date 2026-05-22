@@ -357,7 +357,7 @@ const Index = () => {
               </span>
             </div>
             <div className="flex items-center gap-3 mb-2 px-1 flex-wrap">
-              {[HandType.FourOfAKind, HandType.StraightFlush, HandType.RoyalFlush].map(t => {
+              {[HandType.StraightFlush, HandType.RoyalFlush].map(t => {
                 const on = rareFilter[t];
                 return (
                   <label key={t} className="flex items-center gap-1.5 cursor-pointer select-none">
