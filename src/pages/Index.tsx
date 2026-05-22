@@ -6,8 +6,9 @@ import { Info, Play, Square, RotateCcw, Download, Shuffle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const RARE_HANDS = new Set<HandType>([
-  HandType.FourOfAKind, HandType.StraightFlush, HandType.RoyalFlush,
+  HandType.StraightFlush, HandType.RoyalFlush,
 ]);
+
 const MAX_RARE_LOG = 150;
 
 interface RareEntry {
@@ -38,10 +39,10 @@ const Index = () => {
   const [lastHandType, setLastHandType] = useState<HandType | null>(null);
   const [rareHands, setRareHands] = useState<RareEntry[]>([]);
   const [rareFilter, setRareFilter] = useState<Record<HandType, boolean>>({
-    [HandType.FourOfAKind]: false,
     [HandType.StraightFlush]: true,
     [HandType.RoyalFlush]: true,
   } as Record<HandType, boolean>);
+
 
 
   const runningRef = useRef(false);
@@ -356,7 +357,7 @@ const Index = () => {
               </span>
             </div>
             <div className="flex items-center gap-3 mb-2 px-1 flex-wrap">
-              {[HandType.FourOfAKind, HandType.StraightFlush, HandType.RoyalFlush].map(t => {
+              {[HandType.StraightFlush, HandType.RoyalFlush].map(t => {
                 const on = rareFilter[t];
                 return (
                   <label key={t} className="flex items-center gap-1.5 cursor-pointer select-none">
