@@ -36,6 +36,7 @@ const Index = () => {
   const [limitCount, setLimitCount] = useState(1000);
   const [infoHand, setInfoHand] = useState<HandType | null>(null);
   const [lastHandType, setLastHandType] = useState<HandType | null>(null);
+  const [rareHands, setRareHands] = useState<RareEntry[]>([]);
 
   const runningRef = useRef(false);
   const countsRef = useRef(counts);
