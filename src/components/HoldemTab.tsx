@@ -21,9 +21,10 @@ const TABLE_H = 340;
 // How often to push aggregated stats to React (ms). Kept fast for a lively
 // counter / stats table without flooding React.
 const STATS_FLUSH_MS = 60;
-// How often to swap the sampled draw shown on the table (ms). Slower than
-// stats so the cards don't visually flicker.
-const CARD_SAMPLE_MS = 200;
+// How often to swap the sampled draw shown on the table (ms). Runs on its
+// own interval, fully independent of the simulation loop, so the cadence
+// stays steady regardless of how busy the sim frames are.
+const CARD_SAMPLE_MS = 120;
 
 /** Seat positions around an oval; player 0 at bottom center. */
 function seatPos(i: number, n: number): { x: number; y: number } {
