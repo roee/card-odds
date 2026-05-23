@@ -178,6 +178,10 @@ const HoldemTab = () => {
   const stopContinuous = useCallback(() => {
     runningRef.current = false;
     setRunning(false);
+    if (cardTimerRef.current !== null) {
+      window.clearInterval(cardTimerRef.current);
+      cardTimerRef.current = null;
+    }
   }, []);
 
   const reset = useCallback(() => {
