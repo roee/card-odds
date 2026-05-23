@@ -276,7 +276,7 @@ const HoldemTab = () => {
             value={numPlayers}
             onChange={e => setNumPlayers(parseInt(e.target.value))}
             disabled={running}
-            className="bg-secondary text-secondary-foreground rounded px-2 py-1.5 text-xs border border-border"
+            className="h-9 bg-secondary text-secondary-foreground rounded-md px-2 text-xs border border-border"
           >
             {[1, 2, 3, 4, 5, 6].map(n => (
               <option key={n} value={n}>{n}</option>
