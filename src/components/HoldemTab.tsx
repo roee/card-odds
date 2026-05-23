@@ -24,7 +24,7 @@ const STATS_FLUSH_MS = 60;
 // How often to swap the sampled draw shown on the table (ms). Runs on its
 // own interval, fully independent of the simulation loop, so the cadence
 // stays steady regardless of how busy the sim frames are.
-const CARD_SAMPLE_MS = 120;
+const CARD_SAMPLE_MS = 50;
 
 /** Seat positions around an oval; player 0 at bottom center. */
 function seatPos(i: number, n: number): { x: number; y: number } {
