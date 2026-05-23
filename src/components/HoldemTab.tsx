@@ -93,7 +93,8 @@ const HoldemTab = () => {
     }
 
     let lastTime = performance.now();
-    let lastFlush = lastTime;
+    let lastStatsFlush = lastTime;
+    let lastCardSample = lastTime;
     let localTotal = totalRef.current;
     // Hot loop never touches React state; we mutate the stats Map directly.
     const stats = statsRef.current;
