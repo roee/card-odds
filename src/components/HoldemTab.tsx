@@ -18,10 +18,12 @@ interface GroupStat {
 const TABLE_W = 680;
 const TABLE_H = 340;
 
-// How often to push aggregated stats / sampled draw to React (ms).
-// The simulation loop runs every animation frame at full speed; only this
-// flush is throttled, so we keep the UI responsive without slowing draws.
-const UI_FLUSH_MS = 150;
+// How often to push aggregated stats to React (ms). Kept fast for a lively
+// counter / stats table without flooding React.
+const STATS_FLUSH_MS = 60;
+// How often to swap the sampled draw shown on the table (ms). Slower than
+// stats so the cards don't visually flicker.
+const CARD_SAMPLE_MS = 200;
 
 /** Seat positions around an oval; player 0 at bottom center. */
 function seatPos(i: number, n: number): { x: number; y: number } {
@@ -91,7 +93,8 @@ const HoldemTab = () => {
     }
 
     let lastTime = performance.now();
-    let lastFlush = lastTime;
+    let lastStatsFlush = lastTime;
+    let lastCardSample = lastTime;
     let localTotal = totalRef.current;
     // Hot loop never touches React state; we mutate the stats Map directly.
     const stats = statsRef.current;
@@ -150,10 +153,13 @@ const HoldemTab = () => {
         limitRemainingRef.current -= done;
       }
 
-      // Throttled flush: only push to React every UI_FLUSH_MS.
-      if (now - lastFlush >= UI_FLUSH_MS) {
-        lastFlush = now;
-        flushUI(true);
+      // Decoupled flushes: stats tick fast for a lively counter; the sampled
+      // table draw refreshes slower to avoid visual flicker.
+      const sampleCards = now - lastCardSample >= CARD_SAMPLE_MS;
+      if (sampleCards) lastCardSample = now;
+      if (now - lastStatsFlush >= STATS_FLUSH_MS) {
+        lastStatsFlush = now;
+        flushUI(sampleCards);
       }
 
       if (limitModeRef.current === 'limited' && limitRemainingRef.current <= 0) {
