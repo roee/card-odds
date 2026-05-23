@@ -201,7 +201,7 @@ const HoldemTab = () => {
     <div className="flex flex-col items-center">
       {/* Oval table */}
       <div
-        className="relative mb-3"
+        className="relative mb-8"
         style={{ width: TABLE_W, height: TABLE_H, maxWidth: '100%' }}
       >
         {/* Felt */}
