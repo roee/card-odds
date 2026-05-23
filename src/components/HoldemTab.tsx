@@ -354,7 +354,7 @@ const HoldemTab = () => {
           <span className="flex-1">Starting hand</span>
           <span className="w-16 text-right">Count</span>
           <span className="w-16 text-right">Wins</span>
-          <span className="w-20 text-right">Win %</span>
+          <span className="w-32 text-right">Win %</span>
         </div>
         <div className="max-h-[420px] overflow-y-auto">
           {sortedRows.map(r => (
