@@ -12,8 +12,8 @@ interface GroupStat {
   wins: number; // sum of win shares
 }
 
-const TABLE_W = 520;
-const TABLE_H = 240;
+const TABLE_W = 680;
+const TABLE_H = 340;
 
 /** Seat positions around an oval; player 0 at bottom center. */
 function seatPos(i: number, n: number): { x: number; y: number } {
