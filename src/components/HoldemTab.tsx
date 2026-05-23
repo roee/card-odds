@@ -83,6 +83,11 @@ const HoldemTab = () => {
     let lastDraw: HoldemDraw | null = null;
     let lastWS = 0;
 
+    // Carry fractional draws across frames so slow rates still tick correctly
+    let drawAccumulator = 0;
+    // Budget per frame (ms) so we never block the main thread too long
+    const FRAME_BUDGET_MS = 10;
+
     const frame = (now: number) => {
       if (!runningRef.current) {
         setStats({ ...local });
@@ -95,13 +100,16 @@ const HoldemTab = () => {
       const elapsed = (now - lastTime) / 1000;
       lastTime = now;
 
-      let drawsThisFrame = Math.round(speedRef.current * elapsed);
+      drawAccumulator += speedRef.current * elapsed;
+      let drawsThisFrame = Math.floor(drawAccumulator);
       if (drawsThisFrame < 1) drawsThisFrame = 1;
       if (limitModeRef.current === 'limited') {
         drawsThisFrame = Math.min(drawsThisFrame, limitRemainingRef.current);
       }
 
       const n = numPlayersRef.current;
+      const startTs = performance.now();
+      let done = 0;
       for (let i = 0; i < drawsThisFrame; i++) {
         const d = dealHoldem(n);
         const { group, winShare } = evaluateDraw(d);
@@ -112,14 +120,18 @@ const HoldemTab = () => {
         } else {
           local[group] = { count: 1, wins: winShare };
         }
-        if (i === drawsThisFrame - 1) {
-          lastDraw = d;
-          lastWS = winShare;
+        lastDraw = d;
+        lastWS = winShare;
+        done++;
+        // Yield if we've blown the frame budget — avoids freezing the UI
+        if ((i & 31) === 31 && performance.now() - startTs > FRAME_BUDGET_MS) {
+          break;
         }
       }
-      localTotal += drawsThisFrame;
+      drawAccumulator -= done;
+      localTotal += done;
       if (limitModeRef.current === 'limited') {
-        limitRemainingRef.current -= drawsThisFrame;
+        limitRemainingRef.current -= done;
       }
 
       // shallow re-copy of changed entries for React
