@@ -278,7 +278,7 @@ const HoldemTab = () => {
             disabled={running}
             className="h-9 bg-secondary text-secondary-foreground rounded-md px-2 text-xs border border-border"
           >
-            {[1, 2, 3, 4, 5, 6].map(n => (
+            {[2, 3, 4, 5, 6].map(n => (
               <option key={n} value={n}>{n}</option>
             ))}
           </select>
@@ -333,14 +333,14 @@ const HoldemTab = () => {
         <input
           type="range"
           min={1}
-          max={2000}
+          max={10000}
           step={1}
           value={speed}
           onChange={e => setSpeed(Number(e.target.value))}
           className="flex-1 accent-primary"
         />
-        <span>2k/s</span>
-        <span className="text-primary font-semibold w-12 text-right">{speed}/s</span>
+        <span>10k/s</span>
+        <span className="text-primary font-semibold w-14 text-right">{speed}/s</span>
       </div>
 
       <div className="text-xs text-muted-foreground mb-2">
@@ -354,7 +354,7 @@ const HoldemTab = () => {
           <span className="flex-1">Starting hand</span>
           <span className="w-16 text-right">Count</span>
           <span className="w-16 text-right">Wins</span>
-          <span className="w-20 text-right">Win %</span>
+          <span className="w-32 text-right">Win %</span>
         </div>
         <div className="max-h-[420px] overflow-y-auto">
           {sortedRows.map(r => (
@@ -369,8 +369,8 @@ const HoldemTab = () => {
               <span className="w-16 text-right tabular-nums text-muted-foreground">
                 {r.wins.toFixed(2)}
               </span>
-              <span className="w-20 text-right tabular-nums text-foreground font-semibold">
-                {r.pct.toFixed(2)}%
+              <span className="w-32 text-right tabular-nums text-foreground font-semibold">
+                {r.pct.toFixed(8)}%
               </span>
             </div>
           ))}
