@@ -153,10 +153,13 @@ const HoldemTab = () => {
         limitRemainingRef.current -= done;
       }
 
-      // Throttled flush: only push to React every UI_FLUSH_MS.
-      if (now - lastFlush >= UI_FLUSH_MS) {
-        lastFlush = now;
-        flushUI(true);
+      // Decoupled flushes: stats tick fast for a lively counter; the sampled
+      // table draw refreshes slower to avoid visual flicker.
+      const sampleCards = now - lastCardSample >= CARD_SAMPLE_MS;
+      if (sampleCards) lastCardSample = now;
+      if (now - lastStatsFlush >= STATS_FLUSH_MS) {
+        lastStatsFlush = now;
+        flushUI(sampleCards);
       }
 
       if (limitModeRef.current === 'limited' && limitRemainingRef.current <= 0) {
