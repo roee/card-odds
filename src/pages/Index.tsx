@@ -12,16 +12,16 @@ const Index = () => {
         </span>
       </h1>
 
-      <Tabs defaultValue="five" className="w-full max-w-3xl flex flex-col items-center">
+      <Tabs defaultValue="holdem" className="w-full max-w-3xl flex flex-col items-center">
         <TabsList className="mb-4">
-          <TabsTrigger value="five">5 Card Draw</TabsTrigger>
           <TabsTrigger value="holdem">2+5 Card Draw</TabsTrigger>
+          <TabsTrigger value="five">5 Card Draw</TabsTrigger>
         </TabsList>
-        <TabsContent value="five" className="w-full flex justify-center">
-          <FiveCardDrawTab />
-        </TabsContent>
         <TabsContent value="holdem" className="w-full flex justify-center">
           <HoldemTab />
+        </TabsContent>
+        <TabsContent value="five" className="w-full flex justify-center">
+          <FiveCardDrawTab />
         </TabsContent>
       </Tabs>
     </div>
