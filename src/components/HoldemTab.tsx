@@ -4,8 +4,11 @@ import { Card } from '@/lib/poker';
 import { Play, Square, RotateCcw, Shuffle, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
-  dealHoldem, evaluateDraw, holeGroupRankKey, HoldemDraw,
-} from '@/lib/holdem';
+  simulateOne,
+  simulateOneWithCards,
+  holeKeyToLabel,
+  holeKeyRankKey,
+} from '@/lib/holdemFast';
 
 interface GroupStat {
   count: number;
@@ -15,22 +18,34 @@ interface GroupStat {
 const TABLE_W = 680;
 const TABLE_H = 340;
 
+// How often to push aggregated stats / sampled draw to React (ms).
+// The simulation loop runs every animation frame at full speed; only this
+// flush is throttled, so we keep the UI responsive without slowing draws.
+const UI_FLUSH_MS = 150;
+
 /** Seat positions around an oval; player 0 at bottom center. */
 function seatPos(i: number, n: number): { x: number; y: number } {
   const cx = TABLE_W / 2;
   const cy = TABLE_H / 2;
   const rx = TABLE_W / 2 - 30;
   const ry = TABLE_H / 2 - 10;
-  // start at 90deg (bottom), go counter-clockwise
   const angle = Math.PI / 2 + (i * 2 * Math.PI) / n;
   return { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
 }
 
+interface DisplayDraw {
+  community: Card[];
+  players: Card[][];
+}
+
 const HoldemTab = () => {
   const [numPlayers, setNumPlayers] = useState(5);
-  const [draw, setDraw] = useState<HoldemDraw | null>(null);
+  const [draw, setDraw] = useState<DisplayDraw | null>(null);
   const [totalDraws, setTotalDraws] = useState(0);
-  const [stats, setStats] = useState<Record<string, GroupStat>>({});
+  // Stats are keyed by integer holeKey; we keep them in a ref for the hot
+  // loop and bump `statsVersion` to trigger React re-renders on flush.
+  const statsRef = useRef<Map<number, GroupStat>>(new Map());
+  const [statsVersion, setStatsVersion] = useState(0);
   const [running, setRunning] = useState(false);
   const [speed, setSpeed] = useState(50);
   const [limitMode, setLimitMode] = useState<'infinite' | 'limited'>('infinite');
@@ -38,7 +53,6 @@ const HoldemTab = () => {
   const [lastWin, setLastWin] = useState<number | null>(null);
 
   const runningRef = useRef(false);
-  const statsRef = useRef(stats);
   const totalRef = useRef(totalDraws);
   const speedRef = useRef(speed);
   const numPlayersRef = useRef(numPlayers);
@@ -46,24 +60,25 @@ const HoldemTab = () => {
   const limitCountRef = useRef(limitCount);
   const limitRemainingRef = useRef(0);
 
-  statsRef.current = stats;
   speedRef.current = speed;
   numPlayersRef.current = numPlayers;
   limitModeRef.current = limitMode;
   limitCountRef.current = limitCount;
 
   const singleDraw = useCallback(() => {
-    const d = dealHoldem(numPlayersRef.current);
-    const { group, winShare } = evaluateDraw(d);
-    setDraw(d);
-    setLastWin(winShare);
-    setStats(prev => {
-      const next = { ...prev };
-      const cur = next[group] || { count: 0, wins: 0 };
-      next[group] = { count: cur.count + 1, wins: cur.wins + winShare };
+    const d = simulateOneWithCards(numPlayersRef.current);
+    setDraw({ community: d.community, players: d.players });
+    setLastWin(d.winShare);
+    const s = statsRef.current;
+    const cur = s.get(d.p1HoleKey);
+    if (cur) { cur.count += 1; cur.wins += d.winShare; }
+    else s.set(d.p1HoleKey, { count: 1, wins: d.winShare });
+    setTotalDraws(t => {
+      const next = t + 1;
+      totalRef.current = next;
       return next;
     });
-    setTotalDraws(t => t + 1);
+    setStatsVersion(v => v + 1);
   }, []);
 
   const startContinuous = useCallback(() => {
@@ -75,25 +90,33 @@ const HoldemTab = () => {
       limitRemainingRef.current = limitCountRef.current;
     }
 
-    const local: Record<string, GroupStat> = { ...statsRef.current };
-    // shallow copy entries
-    for (const k of Object.keys(local)) local[k] = { ...local[k] };
-    let localTotal = totalRef.current;
     let lastTime = performance.now();
-    let lastDraw: HoldemDraw | null = null;
-    let lastWS = 0;
+    let lastFlush = lastTime;
+    let localTotal = totalRef.current;
+    // Hot loop never touches React state; we mutate the stats Map directly.
+    const stats = statsRef.current;
 
-    // Carry fractional draws across frames so slow rates still tick correctly
+    // Carry fractional draws across frames so slow rates still tick correctly.
     let drawAccumulator = 0;
-    // Budget per frame (ms) so we never block the main thread too long
-    const FRAME_BUDGET_MS = 10;
+    // Budget per frame (ms) — yields back to the browser before this expires.
+    const FRAME_BUDGET_MS = 12;
+
+    const flushUI = (sampleNow: boolean) => {
+      if (sampleNow) {
+        // Generate one displayable draw — this is purely for the table visual,
+        // not counted toward stats (the hot loop already counted real draws).
+        const d = simulateOneWithCards(numPlayersRef.current);
+        setDraw({ community: d.community, players: d.players });
+        setLastWin(d.winShare);
+      }
+      setTotalDraws(localTotal);
+      totalRef.current = localTotal;
+      setStatsVersion(v => v + 1);
+    };
 
     const frame = (now: number) => {
       if (!runningRef.current) {
-        setStats({ ...local });
-        setTotalDraws(localTotal);
-        if (lastDraw) setDraw(lastDraw);
-        setLastWin(lastWS);
+        flushUI(true);
         return;
       }
 
@@ -111,20 +134,13 @@ const HoldemTab = () => {
       const startTs = performance.now();
       let done = 0;
       for (let i = 0; i < drawsThisFrame; i++) {
-        const d = dealHoldem(n);
-        const { group, winShare } = evaluateDraw(d);
-        const cur = local[group];
-        if (cur) {
-          cur.count += 1;
-          cur.wins += winShare;
-        } else {
-          local[group] = { count: 1, wins: winShare };
-        }
-        lastDraw = d;
-        lastWS = winShare;
+        const r = simulateOne(n);
+        const cur = stats.get(r.p1HoleKey);
+        if (cur) { cur.count += 1; cur.wins += r.winShare; }
+        else stats.set(r.p1HoleKey, { count: 1, wins: r.winShare });
         done++;
-        // Yield if we've blown the frame budget — avoids freezing the UI
-        if ((i & 31) === 31 && performance.now() - startTs > FRAME_BUDGET_MS) {
+        // Yield periodically so we never block past the frame budget.
+        if ((i & 255) === 255 && performance.now() - startTs > FRAME_BUDGET_MS) {
           break;
         }
       }
@@ -134,16 +150,16 @@ const HoldemTab = () => {
         limitRemainingRef.current -= done;
       }
 
-      // shallow re-copy of changed entries for React
-      setStats({ ...local });
-      setTotalDraws(localTotal);
-      if (lastDraw) setDraw(lastDraw);
-      setLastWin(lastWS);
-      totalRef.current = localTotal;
+      // Throttled flush: only push to React every UI_FLUSH_MS.
+      if (now - lastFlush >= UI_FLUSH_MS) {
+        lastFlush = now;
+        flushUI(true);
+      }
 
       if (limitModeRef.current === 'limited' && limitRemainingRef.current <= 0) {
         runningRef.current = false;
         setRunning(false);
+        flushUI(true);
         return;
       }
       requestAnimationFrame(frame);
@@ -160,7 +176,8 @@ const HoldemTab = () => {
     const wasRunning = runningRef.current;
     stopContinuous();
     setDraw(null);
-    setStats({});
+    statsRef.current = new Map();
+    setStatsVersion(v => v + 1);
     setTotalDraws(0);
     setLastWin(null);
     totalRef.current = 0;
@@ -174,7 +191,8 @@ const HoldemTab = () => {
     const wasRunning = runningRef.current;
     stopContinuous();
     setDraw(null);
-    setStats({});
+    statsRef.current = new Map();
+    setStatsVersion(v => v + 1);
     setTotalDraws(0);
     setLastWin(null);
     totalRef.current = 0;
@@ -183,16 +201,20 @@ const HoldemTab = () => {
   }, [numPlayers]);
 
   const sortedRows = useMemo(() => {
-    return Object.entries(stats)
-      .map(([group, s]) => ({
-        group,
+    const rows: Array<{ group: string; count: number; wins: number; pct: number; rankKey: number }> = [];
+    statsRef.current.forEach((s, key) => {
+      rows.push({
+        group: holeKeyToLabel(key),
         count: s.count,
         wins: s.wins,
         pct: s.count > 0 ? (s.wins / s.count) * 100 : 0,
-        rankKey: holeGroupRankKey(group),
-      }))
-      .sort((a, b) => b.pct - a.pct || b.rankKey - a.rankKey);
-  }, [stats]);
+        rankKey: holeKeyRankKey(key),
+      });
+    });
+    rows.sort((a, b) => b.pct - a.pct || b.rankKey - a.rankKey);
+    return rows;
+    // statsVersion is the trigger — Map mutations don't change identity.
+  }, [statsVersion]);
 
   const exportCSV = useCallback(() => {
     const rows = [['Hole Group', 'Count', 'Wins', 'Win %']];
@@ -261,7 +283,7 @@ const HoldemTab = () => {
       {/* Last result */}
       {lastWin !== null && draw && (
         <div className="text-xs mb-2">
-          Last draw:{' '}
+          Last sampled draw:{' '}
           <span
             className={
               lastWin === 1
@@ -345,14 +367,16 @@ const HoldemTab = () => {
         <input
           type="range"
           min={1}
-          max={10000}
+          max={50000}
           step={1}
           value={speed}
           onChange={e => setSpeed(Number(e.target.value))}
           className="flex-1 accent-primary"
         />
-        <span>10k/s</span>
-        <span className="text-primary font-semibold w-14 text-right">{speed}/s</span>
+        <span>50k/s</span>
+        <span className="text-primary font-semibold w-16 text-right">
+          {speed >= 1000 ? `${(speed / 1000).toFixed(speed >= 10000 ? 0 : 1)}k/s` : `${speed}/s`}
+        </span>
       </div>
 
       <div className="text-xs text-muted-foreground mb-2">
