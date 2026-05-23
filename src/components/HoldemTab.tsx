@@ -104,22 +104,24 @@ const HoldemTab = () => {
     // Budget per frame (ms) — yields back to the browser before this expires.
     const FRAME_BUDGET_MS = 12;
 
-    const flushUI = (sampleNow: boolean) => {
-      if (sampleNow) {
-        // Generate one displayable draw — this is purely for the table visual,
-        // not counted toward stats (the hot loop already counted real draws).
-        const d = simulateOneWithCards(numPlayersRef.current);
-        setDraw({ community: d.community, players: d.players });
-        setLastWin(d.winShare);
-      }
+    const flushStats = () => {
       setTotalDraws(localTotal);
       totalRef.current = localTotal;
       setStatsVersion(v => v + 1);
     };
 
+    // Independent card sampler — steady cadence regardless of sim frame load.
+    const cardTimer = window.setInterval(() => {
+      if (!runningRef.current) return;
+      const d = simulateOneWithCards(numPlayersRef.current);
+      setDraw({ community: d.community, players: d.players });
+      setLastWin(d.winShare);
+    }, CARD_SAMPLE_MS);
+    cardTimerRef.current = cardTimer;
+
     const frame = (now: number) => {
       if (!runningRef.current) {
-        flushUI(true);
+        flushStats();
         return;
       }
 
@@ -142,7 +144,6 @@ const HoldemTab = () => {
         if (cur) { cur.count += 1; cur.wins += r.winShare; }
         else stats.set(r.p1HoleKey, { count: 1, wins: r.winShare });
         done++;
-        // Yield periodically so we never block past the frame budget.
         if ((i & 255) === 255 && performance.now() - startTs > FRAME_BUDGET_MS) {
           break;
         }
@@ -153,19 +154,19 @@ const HoldemTab = () => {
         limitRemainingRef.current -= done;
       }
 
-      // Decoupled flushes: stats tick fast for a lively counter; the sampled
-      // table draw refreshes slower to avoid visual flicker.
-      const sampleCards = now - lastCardSample >= CARD_SAMPLE_MS;
-      if (sampleCards) lastCardSample = now;
       if (now - lastStatsFlush >= STATS_FLUSH_MS) {
         lastStatsFlush = now;
-        flushUI(sampleCards);
+        flushStats();
       }
 
       if (limitModeRef.current === 'limited' && limitRemainingRef.current <= 0) {
         runningRef.current = false;
         setRunning(false);
-        flushUI(true);
+        flushStats();
+        if (cardTimerRef.current !== null) {
+          window.clearInterval(cardTimerRef.current);
+          cardTimerRef.current = null;
+        }
         return;
       }
       requestAnimationFrame(frame);
