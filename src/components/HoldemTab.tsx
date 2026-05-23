@@ -12,8 +12,8 @@ interface GroupStat {
   wins: number; // sum of win shares
 }
 
-const TABLE_W = 520;
-const TABLE_H = 240;
+const TABLE_W = 680;
+const TABLE_H = 340;
 
 /** Seat positions around an oval; player 0 at bottom center. */
 function seatPos(i: number, n: number): { x: number; y: number } {
@@ -201,7 +201,7 @@ const HoldemTab = () => {
     <div className="flex flex-col items-center">
       {/* Oval table */}
       <div
-        className="relative mb-3"
+        className="relative mb-8"
         style={{ width: TABLE_W, height: TABLE_H, maxWidth: '100%' }}
       >
         {/* Felt */}
@@ -276,7 +276,7 @@ const HoldemTab = () => {
             value={numPlayers}
             onChange={e => setNumPlayers(parseInt(e.target.value))}
             disabled={running}
-            className="bg-secondary text-secondary-foreground rounded px-2 py-1.5 text-xs border border-border"
+            className="h-9 bg-secondary text-secondary-foreground rounded-md px-2 text-xs border border-border"
           >
             {[1, 2, 3, 4, 5, 6].map(n => (
               <option key={n} value={n}>{n}</option>
