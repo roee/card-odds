@@ -278,7 +278,7 @@ const HoldemTab = () => {
             disabled={running}
             className="h-9 bg-secondary text-secondary-foreground rounded-md px-2 text-xs border border-border"
           >
-            {[2, 3, 4, 5, 6].map(n => (
+            {[2, 3, 4, 5, 6, 7, 8].map(n => (
               <option key={n} value={n}>{n}</option>
             ))}
           </select>
