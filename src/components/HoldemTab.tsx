@@ -62,6 +62,7 @@ const HoldemTab = () => {
   const limitModeRef = useRef(limitMode);
   const limitCountRef = useRef(limitCount);
   const limitRemainingRef = useRef(0);
+  const cardTimerRef = useRef<number | null>(null);
 
   speedRef.current = speed;
   numPlayersRef.current = numPlayers;
