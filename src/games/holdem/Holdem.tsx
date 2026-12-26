@@ -139,10 +139,13 @@ function Grid({ counts, sums, players, picked, pick }: { counts?: Float64Array; 
         const n = counts?.[h.key] ?? 0;
         const p = n ? sums![h.key] / n : 0;
         const lean = n ? Math.max(-1, Math.min(1, Math.log2(Math.max(p, 0.001) * players) / strongest)) * Math.min(1, n / ENOUGH) : 0;
+        // Past two thirds the text turns white, so the colour jumps a little to keep it readable.
+        const strong = Math.abs(lean) > 0.66;
+        const strength = strong ? Math.max(0.8, Math.abs(lean)) : Math.abs(lean);
         return (
-          <button key={h.key} className={`cell${n ? "" : " empty"}${Math.abs(lean) > 0.7 ? " strong" : ""}`} aria-pressed={picked === h.key}
+          <button key={h.key} className={`cell${n ? "" : " empty"}${strong ? " strong" : ""}`} aria-pressed={picked === h.key}
             aria-label={`${h.name}: ${n ? `won ${percent(p)} of ${whole(n)}` : "not dealt yet"}`}
-            style={n ? { background: `color-mix(in oklab, var(${lean < 0 ? "--worse" : "--better"}) ${Math.round(Math.abs(lean) * 100)}%, var(--even))` } : undefined}
+            style={n ? { background: `color-mix(in oklab, var(${lean < 0 ? "--worse" : "--better"}) ${Math.round(strength * 100)}%, var(--even))` } : undefined}
             onClick={() => pick(h.key)}>
             <b>{h.short}</b>
             <small>{n ? `${Math.round(p * 100)}%` : ""}</small>
