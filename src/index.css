@@ -1,0 +1,105 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 20% 96%;
+    --foreground: 220 25% 14%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 25% 14%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 25% 14%;
+
+    --primary: 152 55% 32%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 40 15% 90%;
+    --secondary-foreground: 220 25% 20%;
+
+    --muted: 40 12% 92%;
+    --muted-foreground: 220 10% 46%;
+
+    --accent: 152 40% 38%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 65% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 40 15% 84%;
+    --input: 40 15% 84%;
+    --ring: 152 55% 32%;
+
+    --radius: 0.375rem;
+
+    --suit-red: 0 78% 48%;
+    --suit-black: 220 25% 12%;
+    --card-face: 45 30% 97%;
+    --card-border: 40 18% 78%;
+    --gold: 38 70% 48%;
+
+    --sidebar-background: 40 20% 96%;
+    --sidebar-foreground: 220 25% 14%;
+    --sidebar-primary: 152 55% 32%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 40 15% 90%;
+    --sidebar-accent-foreground: 220 25% 14%;
+    --sidebar-border: 40 15% 84%;
+    --sidebar-ring: 152 55% 32%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-mono;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  .text-suit-red {
+    color: hsl(var(--suit-red));
+  }
+
+  .text-suit-black {
+    color: hsl(var(--suit-black));
+  }
+
+  .bg-card-face {
+    background-color: hsl(var(--card-face));
+  }
+
+  .border-card {
+    border-color: hsl(var(--card-border));
+  }
+
+  .bg-card-empty {
+    background: repeating-linear-gradient(
+      45deg,
+      hsl(var(--muted)),
+      hsl(var(--muted)) 2px,
+      hsl(var(--background)) 2px,
+      hsl(var(--background)) 6px
+    );
+  }
+
+  .text-gold {
+    color: hsl(var(--gold));
+  }
+}

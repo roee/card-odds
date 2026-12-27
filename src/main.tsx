@@ -1,7 +1,5 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/besley";
-import "@fontsource-variable/libre-franklin";
-import "./styles.css";
-import { App } from "./App";
+import App from "./App.tsx";
+import "./index.css";
 
 createRoot(document.getElementById("root")!).render(<App />);
